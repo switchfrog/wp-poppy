@@ -1,0 +1,42 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        php: ["8.1", "8.2", "8.3", "8.4"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: curl, mbstring, pdo_sqlite, sqlite3, xml, zip
+          tools: phpunit:10, composer, wp-cli:3.0.1
+          coverage: none
+          ini-values: memory_limit=512M
+      - run: for f in *.php verification/*.php; do php -l "$f"; done
+      - run: phpunit verification
+      - if: matrix.php == '8.3'
+        run: |
+          composer require --dev --no-interaction --no-plugins --no-scripts phpstan/phpstan:2.4.1 php-stubs/wordpress-stubs:7.2.0 php-stubs/wp-cli-stubs:3.0.0
+          vendor/bin/phpstan analyse
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: matrix.php == '8.3'
+        with:
+          node-version: 24
+      - if: matrix.php == '8.3'
+        run: |
+          git archive --format=zip --prefix=poppy-protocol/ -o poppy-protocol.zip HEAD
+          node verification/live.ts

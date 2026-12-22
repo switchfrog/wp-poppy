@@ -1,0 +1,5 @@
+/.github export-ignore
+/.gitattributes export-ignore
+/README.md export-ignore
+/phpstan.neon export-ignore
+/verification export-ignore

@@ -1,0 +1,10 @@
+parameters:
+    level: 8
+    paths:
+        - poppy-protocol.php
+        - admin.php
+        - discovery.php
+        - uninstall.php
+    scanFiles:
+        - vendor/php-stubs/wordpress-stubs/wordpress-stubs.php
+        - vendor/php-stubs/wp-cli-stubs/wp-cli-stubs.php
