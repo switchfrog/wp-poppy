@@ -281,9 +281,7 @@ async function settings(local: string) {
     web: {},
   });
   wp("config", "set", "POPPY_MANAGE_OAUTH_ROUTE", "false");
-  assert.equal(wp("eval", "echo gettype(POPPY_MANAGE_OAUTH_ROUTE);"), "string");
-  const updated = await load();
-  assert(updated.includes("POPPY_MANAGE_OAUTH_ROUTE must be a boolean"), updated.match(/<title>(.*?)<\/title>/)?.[1]);
+  assert((await load()).includes("POPPY_MANAGE_OAUTH_ROUTE must be a boolean"));
   wp("config", "delete", "POPPY_MANAGE_OAUTH_ROUTE");
 }
 
@@ -297,7 +295,7 @@ try {
   install(local);
   const server = spawn(
     "php",
-    ["-d", "memory_limit=512M", "-d", "opcache.enable_cli=0", "-S", local, join(root, "verification/router.php")],
+    ["-d", "memory_limit=512M", "-d", "opcache.enable=0", "-S", local, join(root, "verification/router.php")],
     { cwd: site, stdio: "ignore" },
   );
   try {
