@@ -25,7 +25,7 @@ jobs:
           extensions: curl, mbstring, pdo_sqlite, sqlite3, xml, zip
           tools: phpunit:10, composer, wp-cli:3.0.1
           coverage: none
-          ini-values: memory_limit=512M, opcache.enable_cli=0
+          ini-values: memory_limit=512M
       - run: for f in *.php verification/*.php; do php -l "$f"; done
       - run: phpunit verification
       - if: matrix.php == '8.3'
