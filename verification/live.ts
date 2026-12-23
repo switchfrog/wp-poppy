@@ -295,7 +295,15 @@ try {
   install(local);
   const server = spawn(
     "php",
-    ["-d", "memory_limit=512M", "-d", "opcache.enable=0", "-S", local, join(root, "verification/router.php")],
+    [
+      "-d",
+      "memory_limit=512M",
+      "-d",
+      "opcache.enable=0",
+      "-S",
+      local,
+      join(root, "verification/router.php"),
+    ],
     { cwd: site, stdio: "ignore" },
   );
   try {
