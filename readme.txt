@@ -7,7 +7,7 @@ Stable tag: 1.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Publish Personal Agent Protocol (Poppy 1.0) discovery for AI agents and optional OAuth protected resource metadata from WordPress.
+Serve Personal Agent Protocol discovery at /.well-known/poppy.json and optional RFC 9728 OAuth protected resource metadata from WordPress.
 
 == Description ==
 

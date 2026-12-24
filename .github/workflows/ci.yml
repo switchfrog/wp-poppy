@@ -36,6 +36,7 @@ jobs:
         if: matrix.php == '8.3'
         with:
           node-version: 24
+          package-manager-cache: false
       - if: matrix.php == '8.3'
         run: |
           git archive --format=zip --prefix=poppy-protocol/ -o poppy-protocol.zip HEAD

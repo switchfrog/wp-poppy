@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: Poppy Protocol
- * Description: Publish Poppy 1.0 discovery for AI agents and optional OAuth protected resource metadata from WordPress.
+ * Description: Publish Personal Agent Protocol (Poppy 1.0) discovery and optional RFC 9728 OAuth metadata from WordPress.
  * Version: 1.0.0
  * Requires at least: 6.5
  * Requires PHP: 8.1

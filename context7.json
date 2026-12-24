@@ -1,0 +1,6 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "poppy-protocol",
+  "description": "Serve Personal Agent Protocol (Poppy 1.0) discovery and RFC 9728 OAuth protected resource metadata with WordPress.",
+  "excludeFolders": [".github", "verification"]
+}

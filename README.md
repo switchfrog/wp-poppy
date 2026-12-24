@@ -1,6 +1,6 @@
 # Poppy Protocol for WordPress
 
-A WordPress plugin that publishes [Personal Agent Protocol (Poppy 1.0)](https://personalagentprotocol.org/docs/1.0/spec) discovery so personal AI agents can find your site, APIs, and OAuth server. It serves `/.well-known/poppy.json` and, when OAuth is configured, [RFC 9728](https://www.rfc-editor.org/rfc/rfc9728) protected-resource metadata at `/.well-known/oauth-protected-resource`.
+A WordPress plugin that publishes [Personal Agent Protocol (Poppy 1.0)](https://personalagentprotocol.org/docs/1.0/spec.md) discovery so personal AI agents can find your site, APIs, and OAuth server. It serves `/.well-known/poppy.json` and, when OAuth is configured, [RFC 9728](https://www.rfc-editor.org/rfc/rfc9728) protected-resource metadata at `/.well-known/oauth-protected-resource`.
 
 Dropping a static `poppy.json` file into your web root causes problems in two common WordPress setups: staging clones can end up advertising production metadata, and theme catch-alls answer `/.well-known/oauth-protected-resource` with `200 text/html` where agents expect a JSON `404` when no OAuth server is configured. This plugin checks the incoming `Host` header early on `init` ahead of locale redirects, REST routing, and theme templates, returning uncached JSON for both URLs.
 
@@ -41,6 +41,12 @@ curl -H 'Host: example.com' http://127.0.0.1:8080/.well-known/poppy.json
 
 `web: {}` advertises unauthenticated web browsing. Without `oauth` configured, `GET /.well-known/oauth-protected-resource` with `Host: example.com` returns a JSON `404` (`{"statusCode": 404}`), and requests arriving with any unlisted `Host` return a JSON `404` on both paths.
 
+To check host isolation, `HEAD` parity, and `404` responses against `wp server` with [`poppy-conformance`](https://github.com/switchfrog/poppy-conformance) (Node.js 22.18+):
+
+```sh
+npx poppy-conformance --url http://127.0.0.1:8080 --host example.com
+```
+
 ## Configuration
 
 ### wp-admin vs. WP-CLI
@@ -77,6 +83,30 @@ In **Settings → Poppy Discovery**, the main form inputs control `organization`
 ```
 
 When using `wp poppy configure '<json>'`, pass the complete JSON document including `organization` and optional `enabled`. Invalid JSON or unknown keys fail validation without overwriting your previously saved settings.
+
+```sh
+wp poppy configure '{
+  "organization": { "name": "Example", "domain": "example.com" },
+  "hosts": ["example.com", "shop.example.com"],
+  "web": { "browser_session_endpoint": "https://example.com/session" },
+  "apis": [
+    { "type": "openapi", "url": "https://example.com/catalog.json", "description": "Product catalog" }
+  ],
+  "oauth": {
+    "issuer": "https://auth.example.com",
+    "scopes_supported": ["catalog:read", "poppy:browser-sign-in"]
+  },
+  "auth": {
+    "scopes": {
+      "catalog:read": "Read the product catalog",
+      "poppy:browser-sign-in": "Browse the site signed in to your account"
+    },
+    "scope_hints": {
+      "catalog:read": { "changes": "none", "personal_data": false }
+    }
+  }
+}'
+```
 
 `oauth` configures your RFC 9728 authorization server and sets `auth.issuer` in `poppy.json`, whereas `auth` adds human-readable scope descriptions and side-effect hints to `poppy.json`. With the configuration above, requests to `example.com` return:
 
@@ -119,6 +149,8 @@ When using `wp poppy configure '<json>'`, pass the complete JSON document includ
 Managed WordPress hosts such as WP Engine, Kinsta, and Pantheon routinely run `wp search-replace` on `wp_options` when cloning production to staging, rewriting your saved `organization.domain` to the staging hostname. To keep staging or dev clones dark (returning a JSON `404` on both routes), or to pin allowed hosts per environment, define constants above `/* That's all, stop editing! */` in `wp-config.php`:
 
 ```php
+// wp-config.php (above "/* That's all, stop editing! */")
+
 // Disable discovery on a staging or dev environment:
 define('POPPY_ENABLED', false);
 
@@ -138,6 +170,7 @@ Both endpoints must resolve at the origin root and reach WordPress's `index.php`
 On Nginx, two common server rules get in the way: blocking all dot-prefixed paths without exempting `/.well-known/`, and static `location ~* \.json$` blocks that return `404` when a file isn't on disk instead of routing to PHP:
 
 ```nginx
+# Inside your Nginx server { ... } block:
 location = /.well-known/poppy.json {
     rewrite ^ /index.php last;
 }
