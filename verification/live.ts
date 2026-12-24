@@ -6,7 +6,13 @@ import { createConnection, createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { parseArgs } from "node:util";
 
+const { values, positionals } = parseArgs({
+  options: { "plugin-check-only": { type: "boolean" } },
+  allowPositionals: true,
+});
+const checkOnly = values["plugin-check-only"];
 const root = resolve(import.meta.dirname, "..");
 const poppy = "/.well-known/poppy.json";
 const oauth = "/.well-known/oauth-protected-resource";
@@ -33,13 +39,9 @@ function install(local: string) {
   wp("config", "set", "DISABLE_WP_CRON", "true", "--raw");
   wp("config", "set", "WP_HTTP_BLOCK_EXTERNAL", "true", "--raw");
   const plugins = join(site, "wp-content/plugins");
-  for (const slug of [
-    "sqlite-database-integration.3.2.1",
-    "woocommerce.11.4.1",
-    "wordpress-seo.29.1",
-    "w3-total-cache.2.11.1",
-    "plugin-check.2.2.0",
-  ]) {
+  const slugs = ["sqlite-database-integration.3.2.1", "plugin-check.2.2.0"];
+  if (!checkOnly) slugs.push("woocommerce.11.4.1", "wordpress-seo.29.1", "w3-total-cache.2.11.1");
+  for (const slug of slugs) {
     const zip = join(site, `${slug}.zip`);
     execFileSync("curl", [
       "-fsSL",
@@ -62,11 +64,7 @@ function install(local: string) {
     "--admin_email=admin@example.test",
     "--skip-email",
   );
-  wp("rewrite", "structure", "/%postname%/");
-  const mu = join(site, "wp-content/mu-plugins");
-  mkdirSync(mu, { recursive: true });
-  copyFileSync(join(root, "verification/companion.php"), join(mu, "companion.php"));
-  const zip = resolve(process.argv[2] ?? "poppy-protocol.zip");
+  const zip = resolve(positionals[0] ?? "poppy-protocol.zip");
   wp("plugin", "install", zip, "--activate");
   wp("plugin", "is-active", "poppy-protocol");
   wp("plugin", "activate", "plugin-check");
@@ -74,12 +72,15 @@ function install(local: string) {
     "plugin",
     "check",
     "poppy-protocol",
+    // Plugin Check silently skips the readme's "Tested up to" comparison without the version API.
+    "--exec=define('WP_ACCESSIBLE_HOSTS','api.wordpress.org');",
     "--require=wp-content/plugins/plugin-check/cli.php",
+    "--mode=new",
     "--format=strict-json",
     "--include-low-severity-warnings",
     "--include-low-severity-errors",
   );
-  assert.match(report, /Success: Checks complete\. No errors found/, report);
+  assert.equal(report, "Success: Checks complete. No errors found.");
   console.log("Plugin Check 2.2.0:", report);
 }
 
@@ -285,7 +286,7 @@ async function settings(local: string) {
   wp("config", "delete", "POPPY_MANAGE_OAUTH_ROUTE");
 }
 
-try {
+async function live() {
   const listener = createServer().listen(0, "127.0.0.1");
   await once(listener, "listening");
   const address = listener.address();
@@ -293,6 +294,10 @@ try {
   listener.close();
   const local = `127.0.0.1:${address.port}`;
   install(local);
+  wp("rewrite", "structure", "/%postname%/");
+  const mu = join(site, "wp-content/mu-plugins");
+  mkdirSync(mu, { recursive: true });
+  copyFileSync(join(root, "verification/companion.php"), join(mu, "companion.php"));
   const server = spawn(
     "php",
     [
@@ -322,6 +327,11 @@ try {
   } finally {
     server.kill();
   }
+}
+
+try {
+  if (checkOnly) install("127.0.0.1");
+  else await live();
 } finally {
   rmSync(site, { recursive: true, force: true });
 }
